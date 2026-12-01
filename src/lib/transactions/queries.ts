@@ -2,6 +2,9 @@ import { and, desc, eq, gte, ilike, inArray, lte, sql, type SQL } from "drizzle-
 import { db, schema } from "@/db";
 import type { Category, Transaction } from "@/db/schema";
 
+/** Payment mode is no longer asked on the form; new entries get this value. */
+const DEFAULT_PAYMENT_MODE = "cash" as const;
+
 export class CategoryMismatchError extends Error {
   constructor() {
     super("Category does not belong to you or does not match the transaction type.");
@@ -37,7 +40,7 @@ export type CreateTransactionInput = {
   amountMinor: number;
   categoryId: string;
   occurredOn: string;
-  paymentMode: Transaction["paymentMode"];
+  paymentMode?: Transaction["paymentMode"];
   note?: string;
 };
 
@@ -55,7 +58,7 @@ export async function createTransaction(
       amountMinor: input.amountMinor,
       occurredOn: input.occurredOn,
       categoryId: input.categoryId,
-      paymentMode: input.paymentMode,
+      paymentMode: input.paymentMode ?? DEFAULT_PAYMENT_MODE,
       note: input.note ?? null,
     })
     .returning();
@@ -99,19 +102,6 @@ export async function getTransaction(userId: string, id: string): Promise<Transa
     .from(schema.transactions)
     .where(and(eq(schema.transactions.id, id), eq(schema.transactions.userId, userId)));
   return row;
-}
-
-/** The most recently used payment mode, for defaulting the add-transaction form (FR-TXN-2). */
-export async function getLastPaymentMode(
-  userId: string,
-): Promise<Transaction["paymentMode"] | undefined> {
-  const [row] = await db
-    .select({ paymentMode: schema.transactions.paymentMode })
-    .from(schema.transactions)
-    .where(eq(schema.transactions.userId, userId))
-    .orderBy(desc(schema.transactions.createdAt))
-    .limit(1);
-  return row?.paymentMode;
 }
 
 export type TransactionFilters = {

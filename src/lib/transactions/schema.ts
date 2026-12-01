@@ -26,7 +26,8 @@ export const createTransactionSchema = z.object({
   amountMinor: amountMinorSchema,
   categoryId: z.string().uuid("Choose a category"),
   occurredOn: occurredOnSchema,
-  paymentMode: paymentModeSchema,
+  // Not asked on the add/edit form; create defaults it, edit keeps the stored value.
+  paymentMode: paymentModeSchema.optional(),
   note: noteSchema,
 });
 

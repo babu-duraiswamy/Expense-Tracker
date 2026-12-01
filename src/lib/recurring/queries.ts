@@ -7,7 +7,7 @@ export type CreateRecurringInput = {
   type: "expense" | "income";
   amountMinor: number;
   categoryId: string;
-  paymentMode: RecurringTransaction["paymentMode"];
+  paymentMode?: RecurringTransaction["paymentMode"];
   note?: string;
   /** Date of the first entry. The rule repeats on this day of every month. */
   startDate: string;
@@ -27,7 +27,7 @@ export async function createRecurring(
       type: input.type,
       amountMinor: input.amountMinor,
       categoryId: input.categoryId,
-      paymentMode: input.paymentMode,
+      paymentMode: input.paymentMode ?? "cash",
       note: input.note ?? null,
       dayOfMonth: dayOfMonthOf(input.startDate),
       startDate: input.startDate,

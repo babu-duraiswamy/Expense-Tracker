@@ -3,7 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import { useActionState, useState } from "react";
 import type { Category, Transaction } from "@/db/schema";
-import { NEED_OR_WANT_LABELS, PAYMENT_MODES, type PaymentMode } from "@/lib/constants";
+import { NEED_OR_WANT_LABELS } from "@/lib/constants";
 import { formatINR, paiseToInput, toPaise } from "@/lib/money";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
 import { NewCategoryDialog } from "@/components/transactions/new-category-dialog";
@@ -21,10 +21,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = Object.fromEntries(
-  PAYMENT_MODES.map((m) => [m.value, m.label]),
-) as Record<PaymentMode, string>;
-
 const NEW_CATEGORY = "__new__";
 
 type TxnType = "expense" | "income";
@@ -36,7 +32,6 @@ type Props = {
   | {
       mode: "create";
       today: string;
-      defaultPaymentMode: PaymentMode;
       defaultType?: TxnType;
       transaction?: undefined;
     }
@@ -44,7 +39,6 @@ type Props = {
       mode: "edit";
       transaction: Transaction;
       today?: undefined;
-      defaultPaymentMode?: undefined;
       defaultType?: undefined;
     }
 );
@@ -196,36 +190,16 @@ export function TransactionForm(props: Props) {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="occurredOn">Date</Label>
-          <Input
-            id="occurredOn"
-            name="occurredOn"
-            type="date"
-            className="h-10"
-            defaultValue={transaction?.occurredOn ?? props.today}
-            required
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="paymentMode">Payment mode</Label>
-          <Select
-            name="paymentMode"
-            defaultValue={transaction?.paymentMode ?? props.defaultPaymentMode}
-          >
-            <SelectTrigger id="paymentMode" className="h-10 w-full">
-              <SelectValue>{(value: PaymentMode) => PAYMENT_MODE_LABELS[value]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {PAYMENT_MODES.map((m) => (
-                <SelectItem key={m.value} value={m.value}>
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="occurredOn">Date</Label>
+        <Input
+          id="occurredOn"
+          name="occurredOn"
+          type="date"
+          className="h-10"
+          defaultValue={transaction?.occurredOn ?? props.today}
+          required
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

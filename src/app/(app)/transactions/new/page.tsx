@@ -1,7 +1,6 @@
 import { requireUserId } from "@/lib/auth/session";
 import { listActiveCategories } from "@/lib/categories/queries";
 import { todayIST } from "@/lib/dates";
-import { getLastPaymentMode } from "@/lib/transactions/queries";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -12,10 +11,9 @@ export default async function NewTransactionPage({
 }) {
   const { type } = await searchParams;
   const userId = await requireUserId();
-  const [expenseCategories, incomeCategories, lastPaymentMode] = await Promise.all([
+  const [expenseCategories, incomeCategories] = await Promise.all([
     listActiveCategories(userId, "expense"),
     listActiveCategories(userId, "income"),
-    getLastPaymentMode(userId),
   ]);
 
   return (
@@ -30,7 +28,6 @@ export default async function NewTransactionPage({
             expenseCategories={expenseCategories}
             incomeCategories={incomeCategories}
             today={todayIST()}
-            defaultPaymentMode={lastPaymentMode ?? "cash"}
             defaultType={type === "income" ? "income" : "expense"}
           />
         </CardContent>

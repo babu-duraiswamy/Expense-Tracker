@@ -22,7 +22,6 @@ export async function createTransactionAction(
     amountMinor: formData.get("amountMinor"),
     categoryId: formData.get("categoryId"),
     occurredOn: formData.get("occurredOn"),
-    paymentMode: formData.get("paymentMode"),
     note: formData.get("note"),
   });
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "Invalid transaction";
@@ -59,7 +58,6 @@ export async function updateTransactionAction(
     amountMinor: formData.get("amountMinor"),
     categoryId: formData.get("categoryId"),
     occurredOn: formData.get("occurredOn"),
-    paymentMode: formData.get("paymentMode"),
     note: formData.get("note"),
   });
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "Invalid transaction";
