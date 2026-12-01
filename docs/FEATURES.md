@@ -20,6 +20,7 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 | F-TXN-01 | Add transaction | Transactions | M | F-CAT-01 | ☑ |
 | F-TXN-02 | Transaction list & filters | Transactions | M | F-TXN-01 | ☑ |
 | F-TXN-03 | Edit & delete transaction | Transactions | M | F-TXN-02 | ☑ |
+| F-TXN-04 | Recurring transactions | Transactions | S | F-TXN-01 | ☑ |
 | F-PAY-01 | Payment modes | Payments | M | F-TXN-01 | ☑ |
 | F-PAY-02 | Named accounts & transfers | Payments | S | F-PAY-01 | ☐ |
 | F-RPT-01 | Period picker & period engine | Reports | M | F-TXN-02 | ☑ |
@@ -139,6 +140,21 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 - [x] Delete asks for confirmation; totals update immediately
 - [x] A user cannot edit or delete a row that isn't theirs (server-side check; verified manually by ownership filter in queries)
 - [ ] (S) "Duplicate" action creates a new pre-filled entry dated today (FR-TXN-10) — not built
+
+### F-TXN-04 · Recurring transactions
+**Priority:** S · **Requirements:** (new; not yet in RAD) · **Depends on:** F-TXN-01
+**Description:** A "Repeat every month" option on the add form. The entry is saved as usual, and the same entry is added automatically on that day of every following month by a daily Vercel Cron job.
+**Acceptance criteria**
+- [x] "Repeat every month" checkbox on the add form (create only)
+- [x] Saving with it ticked creates the entry and a recurring rule (day = the entry's day of month)
+- [x] Daily cron (`/api/cron/recurring`, secured by `CRON_SECRET`) creates due entries, catching up on missed days
+- [x] Months without the day (e.g. 31st) are skipped, not clamped
+- [x] Re-running the cron never duplicates (unique `recurring_id` + date)
+- [x] `/recurring` page lists rules and lets the user stop one (already-created entries stay)
+- [x] Ownership: rules are scoped to `userId`; generated rows carry the rule's `userId`
+- [x] Unit tests for the schedule maths (`src/lib/recurring/schedule.test.ts`)
+- [ ] Edit a rule's amount/day — not built (stop and re-add for now)
+- [ ] Link to `/recurring` from the mobile bottom bar — not built (desktop nav only)
 
 ---
 

@@ -6,6 +6,7 @@ import {
   BarChart3Icon,
   HomeIcon,
   ReceiptIcon,
+  RepeatIcon,
   TagsIcon,
   TargetIcon,
   type LucideIcon,
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Dashboard", icon: HomeIcon },
   { href: "/transactions", label: "Transactions", icon: ReceiptIcon },
+  { href: "/recurring", label: "Repeating", icon: RepeatIcon },
   { href: "/budgets", label: "Budgets", icon: TargetIcon },
   { href: "/reports", label: "Reports", icon: BarChart3Icon },
   { href: "/categories", label: "Categories", icon: TagsIcon },

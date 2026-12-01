@@ -133,6 +133,35 @@ export const categories = pgTable(
   ],
 );
 
+// Monthly repeating expense/income (F-TXN-04). The daily cron turns due rules into
+// real `transactions` rows; `lastRunOn` is the latest date already produced.
+export const recurringTransactions = pgTable(
+  "recurring_transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: transactionTypeEnum("type").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "restrict" }),
+    paymentMode: paymentModeEnum("payment_mode").notNull(),
+    note: text("note"),
+    dayOfMonth: integer("day_of_month").notNull(),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    lastRunOn: date("last_run_on", { mode: "string" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("recurring_user_idx").on(t.userId),
+    check("recurring_amount_positive", sql`${t.amountMinor} > 0`),
+    check("recurring_day_valid", sql`${t.dayOfMonth} BETWEEN 1 AND 31`),
+    check("recurring_not_transfer", sql`${t.type} <> 'transfer'`),
+  ],
+);
+
 export const transactions = pgTable(
   "transactions",
   {
@@ -151,12 +180,18 @@ export const transactions = pgTable(
     accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
     toAccountId: uuid("to_account_id").references(() => accounts.id, { onDelete: "set null" }),
     note: text("note"),
+    // Set when the cron created this row from a recurring rule; the rule can be deleted freely.
+    recurringId: uuid("recurring_id").references(() => recurringTransactions.id, {
+      onDelete: "set null",
+    }),
     // later (investments): instrumentId, quantity, unitPriceMinor, feesMinor — see RAD §7
     ...timestamps,
   },
   (t) => [
     index("transactions_user_date_idx").on(t.userId, t.occurredOn),
     index("transactions_user_category_date_idx").on(t.userId, t.categoryId, t.occurredOn),
+    // One generated row per rule per date, so a re-run of the cron can never duplicate.
+    uniqueIndex("transactions_recurring_date_uq").on(t.recurringId, t.occurredOn),
     check("transactions_amount_positive", sql`${t.amountMinor} > 0`),
     check(
       "transactions_category_required",
@@ -214,5 +249,6 @@ export type Category = typeof categories.$inferSelect;
 export type NewCategory = typeof categories.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
+export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type NewBudget = typeof budgets.$inferInsert;

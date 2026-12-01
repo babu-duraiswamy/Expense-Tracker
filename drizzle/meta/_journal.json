@@ -8,6 +8,13 @@
       "when": 1793974758128,
       "tag": "0000_lazy_orphan",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796115226618,
+      "tag": "0001_amazing_wonder_man",
+      "breakpoints": true
     }
   ]
 }

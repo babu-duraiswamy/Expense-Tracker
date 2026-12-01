@@ -239,6 +239,18 @@ export function TransactionForm(props: Props) {
         />
       </div>
 
+      {mode === "create" && (
+        <label className="flex items-start gap-3 rounded-lg border p-3">
+          <input type="checkbox" name="repeatMonthly" className="mt-0.5 size-5 accent-current" />
+          <span className="flex flex-col text-sm">
+            <span className="font-medium">Repeat every month</span>
+            <span className="text-muted-foreground">
+              Added automatically on the same day each month (skips months without that day).
+            </span>
+          </span>
+        </label>
+      )}
+
       {error && (
         <p role="alert" className="text-destructive text-sm">
           {error}

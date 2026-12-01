@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/lib/auth/session";
+import { createRecurring } from "@/lib/recurring/queries";
 import { createTransactionSchema, updateTransactionSchema } from "@/lib/transactions/schema";
 import {
   createTransaction,
@@ -27,12 +28,21 @@ export async function createTransactionAction(
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "Invalid transaction";
 
   try {
+    // createTransaction verifies the category belongs to this user before anything is saved.
     await createTransaction(userId, parsed.data);
+    if (formData.get("repeatMonthly") === "on") {
+      await createRecurring(userId, {
+        ...parsed.data,
+        startDate: parsed.data.occurredOn,
+        firstEntryExists: true,
+      });
+    }
   } catch (error) {
     return error instanceof Error ? error.message : "Could not save transaction";
   }
 
   revalidatePath("/transactions");
+  revalidatePath("/recurring");
   revalidatePath("/");
   redirect("/transactions?added=1");
 }
