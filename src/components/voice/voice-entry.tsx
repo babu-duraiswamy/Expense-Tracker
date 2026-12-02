@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DateInput } from "@/components/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -432,12 +433,11 @@ function AddDialog({
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="voice-date">Date</Label>
-              <Input
+              <DateInput
                 id="voice-date"
-                type="date"
                 value={occurredOn}
-                onChange={(e) => setOccurredOn(e.target.value)}
-                className="h-10 min-w-0"
+                onValueChange={(iso) => iso && setOccurredOn(iso)}
+                className="min-w-0"
               />
             </div>
           </div>

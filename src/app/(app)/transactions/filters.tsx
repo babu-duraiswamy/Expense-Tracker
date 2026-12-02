@@ -4,6 +4,7 @@ import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PAYMENT_MODES } from "@/lib/constants";
+import { DateInput } from "@/components/date-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -113,24 +114,22 @@ export function TransactionFilters({ categories }: { categories: CategoryOption[
               <Label htmlFor="from" className="text-xs">
                 From
               </Label>
-              <Input
+              <DateInput
                 id="from"
-                type="date"
                 value={from}
                 className="h-9"
-                onChange={(e) => navigate({ from: e.target.value || null })}
+                onValueChange={(iso) => navigate({ from: iso || null })}
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="to" className="text-xs">
                 To
               </Label>
-              <Input
+              <DateInput
                 id="to"
-                type="date"
                 value={to}
                 className="h-9"
-                onChange={(e) => navigate({ to: e.target.value || null })}
+                onValueChange={(iso) => navigate({ to: iso || null })}
               />
             </div>
           </div>

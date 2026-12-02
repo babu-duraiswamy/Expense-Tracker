@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import type { Period } from "@/lib/periods";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/date-input";
 import { Label } from "@/components/ui/label";
 
 const PRESETS = [
@@ -17,6 +18,8 @@ const PRESETS = [
 export function PeriodPicker({ activePreset, period }: { activePreset: string; period: Period }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [customFrom, setCustomFrom] = useState(activePreset === "custom" ? period.start : "");
+  const [customTo, setCustomTo] = useState(activePreset === "custom" ? period.end : "");
 
   function setPreset(key: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -52,32 +55,26 @@ export function PeriodPicker({ activePreset, period }: { activePreset: string; p
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="custom-from">Custom from</Label>
-          <Input
+          <DateInput
             id="custom-from"
-            type="date"
-            defaultValue={activePreset === "custom" ? period.start : ""}
+            value={customFrom}
             className="w-40"
-            onChange={(e) =>
-              setCustomRange(
-                e.target.value,
-                (document.getElementById("custom-to") as HTMLInputElement | null)?.value ?? "",
-              )
-            }
+            onValueChange={(iso) => {
+              setCustomFrom(iso);
+              setCustomRange(iso, customTo);
+            }}
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="custom-to">Custom to</Label>
-          <Input
+          <DateInput
             id="custom-to"
-            type="date"
-            defaultValue={activePreset === "custom" ? period.end : ""}
+            value={customTo}
             className="w-40"
-            onChange={(e) =>
-              setCustomRange(
-                (document.getElementById("custom-from") as HTMLInputElement | null)?.value ?? "",
-                e.target.value,
-              )
-            }
+            onValueChange={(iso) => {
+              setCustomTo(iso);
+              setCustomRange(customFrom, iso);
+            }}
           />
         </div>
         <p className="text-muted-foreground text-sm">

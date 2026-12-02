@@ -204,6 +204,7 @@ export function TransactionForm(props: Props) {
           id="occurredOn"
           name="occurredOn"
           defaultValue={transaction?.occurredOn ?? props.today ?? todayIST()}
+          required
         />
       </div>
 

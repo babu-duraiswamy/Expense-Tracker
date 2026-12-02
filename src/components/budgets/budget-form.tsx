@@ -5,6 +5,7 @@ import type { Budget, Category } from "@/db/schema";
 import { todayIST } from "@/lib/dates";
 import { createBudgetAction, updateBudgetAction } from "@/app/(app)/budgets/actions";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -129,20 +130,18 @@ export function BudgetForm({ expenseCategories, budget }: Props) {
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="startDate">Start date</Label>
-          <Input
+          <DateInput
             id="startDate"
             name="startDate"
-            type="date"
             defaultValue={budget?.startDate ?? todayIST()}
             required
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="endDate">End date {periodType === "custom" ? "" : "(optional)"}</Label>
-          <Input
+          <DateInput
             id="endDate"
             name="endDate"
-            type="date"
             defaultValue={budget?.endDate ?? undefined}
             required={periodType === "custom"}
           />
