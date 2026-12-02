@@ -4,8 +4,10 @@ import { PlusIcon } from "lucide-react";
 import { useActionState, useState } from "react";
 import type { Category, Transaction } from "@/db/schema";
 import { NEED_OR_WANT_LABELS } from "@/lib/constants";
+import { todayIST } from "@/lib/dates";
 import { formatINR, paiseToInput, toPaise } from "@/lib/money";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
+import { DateInput } from "@/components/date-input";
 import { NewCategoryDialog } from "@/components/transactions/new-category-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,10 +85,16 @@ export function TransactionForm(props: Props) {
       action={formAction}
       className="flex flex-col gap-5"
       onKeyDown={(e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-          e.preventDefault();
-          e.currentTarget.requestSubmit();
-        }
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        const target = e.target as HTMLElement;
+        // Ignore keys from the category dialog / dropdown, which render outside this form.
+        if (!e.currentTarget.contains(target)) return;
+        const isTextField = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+        // Enter saves from any field. In the note, Shift+Enter still starts a new line.
+        const saves = e.metaKey || e.ctrlKey || (isTextField && !e.shiftKey);
+        if (!saves) return;
+        e.preventDefault();
+        if (!pending) e.currentTarget.requestSubmit();
       }}
     >
       {mode === "edit" && <input type="hidden" name="id" value={transaction.id} />}
@@ -192,13 +200,10 @@ export function TransactionForm(props: Props) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="occurredOn">Date</Label>
-        <Input
+        <DateInput
           id="occurredOn"
           name="occurredOn"
-          type="date"
-          className="h-10"
-          defaultValue={transaction?.occurredOn ?? props.today}
-          required
+          defaultValue={transaction?.occurredOn ?? props.today ?? todayIST()}
         />
       </div>
 
@@ -211,6 +216,7 @@ export function TransactionForm(props: Props) {
           maxLength={280}
           defaultValue={transaction?.note ?? ""}
         />
+        <p className="text-muted-foreground text-xs">Enter saves · Shift+Enter for a new line</p>
       </div>
 
       {mode === "create" && (
