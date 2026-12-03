@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { CalendarIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { isoToDMY, parseDMY, todayIST } from "@/lib/dates";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ export function DateInput({
   const initial = value ?? defaultValue ?? "";
   const [text, setText] = useState(initial ? isoToDMY(initial) : "");
   const [touched, setTouched] = useState(false);
+  const pickerRef = useRef<HTMLInputElement>(null);
   const fallbackYear = Number((initial || todayIST()).slice(0, 4));
   const iso = parseDMY(text, fallbackYear);
 
@@ -51,40 +53,66 @@ export function DateInput({
     if (value !== undefined && value !== (iso ?? "")) setText(value ? isoToDMY(value) : "");
   }
 
+  function applyIso(next: string) {
+    setText(next ? isoToDMY(next) : "");
+    onValueChange?.(next);
+  }
+
   const showError = text.length > 0 && iso === null && (touched || text.length >= 8);
 
   return (
     <>
       {name && <input type="hidden" name={name} value={iso ?? ""} />}
-      <Input
-        id={id}
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="dd/mm/yyyy"
-        maxLength={10}
-        className={cn("h-10", className)}
-        value={text}
-        onChange={(e) => {
-          const next = format(e.target.value);
-          setText(next);
-          if (!onValueChange) return;
-          if (next === "") onValueChange("");
-          else {
-            const parsed = parseDMY(next, fallbackYear);
-            if (parsed && next.length === 10) onValueChange(parsed);
-          }
-        }}
-        onBlur={() => {
-          setTouched(true);
-          // "02/12" → "02/12/2026"
-          if (iso && text.length < 10) {
-            setText(isoToDMY(iso));
-            onValueChange?.(iso);
-          }
-        }}
-        aria-invalid={showError}
-        required={required}
-      />
+      <div className="relative">
+        <Input
+          id={id}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="dd/mm/yyyy"
+          maxLength={10}
+          className={cn("h-10 pr-10", className)}
+          value={text}
+          onChange={(e) => {
+            const next = format(e.target.value);
+            setText(next);
+            if (!onValueChange) return;
+            if (next === "") onValueChange("");
+            else {
+              const parsed = parseDMY(next, fallbackYear);
+              if (parsed && next.length === 10) onValueChange(parsed);
+            }
+          }}
+          onBlur={() => {
+            setTouched(true);
+            // "02/12" → "02/12/2026"
+            if (iso && text.length < 10) {
+              setText(isoToDMY(iso));
+              onValueChange?.(iso);
+            }
+          }}
+          aria-invalid={showError}
+          required={required}
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Pick a date from the calendar"
+          className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-10 items-center justify-center"
+          onClick={() => pickerRef.current?.showPicker?.()}
+        >
+          <CalendarIcon className="size-4" />
+        </button>
+        {/* Browser calendar. Hidden: the dd/mm/yyyy field above is what people see. */}
+        <input
+          ref={pickerRef}
+          type="date"
+          tabIndex={-1}
+          aria-hidden
+          className="pointer-events-none absolute right-0 bottom-0 size-0 opacity-0"
+          value={iso ?? ""}
+          onChange={(e) => applyIso(e.target.value)}
+        />
+      </div>
       {showError && (
         <p role="alert" className="text-destructive text-xs">
           Enter a valid date as dd/mm/yyyy
