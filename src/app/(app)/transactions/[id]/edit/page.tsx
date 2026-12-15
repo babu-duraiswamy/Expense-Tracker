@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { listActiveCategories } from "@/lib/categories/queries";
+import { listCategoriesByUsage } from "@/lib/categories/queries";
 import { requireUserId } from "@/lib/auth/session";
 import { getTransaction } from "@/lib/transactions/queries";
 import { DeleteButton } from "../../delete-button";
@@ -13,8 +13,8 @@ export default async function EditTransactionPage({ params }: { params: Promise<
   if (!transaction) notFound();
 
   const [expenseCategories, incomeCategories] = await Promise.all([
-    listActiveCategories(userId, "expense"),
-    listActiveCategories(userId, "income"),
+    listCategoriesByUsage(userId, "expense"),
+    listCategoriesByUsage(userId, "income"),
   ]);
 
   return (

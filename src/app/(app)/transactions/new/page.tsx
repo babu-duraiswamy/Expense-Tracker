@@ -1,5 +1,5 @@
 import { requireUserId } from "@/lib/auth/session";
-import { listActiveCategories } from "@/lib/categories/queries";
+import { listCategoriesByUsage } from "@/lib/categories/queries";
 import { todayIST } from "@/lib/dates";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,8 @@ export default async function NewTransactionPage({
   const { type } = await searchParams;
   const userId = await requireUserId();
   const [expenseCategories, incomeCategories] = await Promise.all([
-    listActiveCategories(userId, "expense"),
-    listActiveCategories(userId, "income"),
+    listCategoriesByUsage(userId, "expense"),
+    listCategoriesByUsage(userId, "income"),
   ]);
 
   return (

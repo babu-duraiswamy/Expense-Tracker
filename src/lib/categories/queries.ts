@@ -1,7 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/lib/constants";
+import { todayIST } from "@/lib/dates";
 import { isUniqueViolation } from "@/lib/pg-error";
+import { RECENT_USAGE_DAYS, daysBefore, sortByUsage } from "./usage";
 import type { Category } from "@/db/schema";
 
 export class DuplicateCategoryError extends Error {
@@ -69,6 +71,33 @@ export async function listActiveCategories(
       ),
     )
     .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
+}
+
+/**
+ * Active categories ordered by how often the user uses them (most used first),
+ * for the add/edit pickers. Transfers have no category, so they never count.
+ */
+export async function listCategoriesByUsage(
+  userId: string,
+  kind: "expense" | "income",
+): Promise<Category[]> {
+  const cutoff = daysBefore(todayIST(), RECENT_USAGE_DAYS);
+  const [categories, usage] = await Promise.all([
+    listActiveCategories(userId, kind),
+    db
+      .select({
+        categoryId: schema.transactions.categoryId,
+        total: sql<number>`count(*)::int`,
+        recent: sql<number>`(count(*) filter (where ${schema.transactions.occurredOn} >= ${cutoff}))::int`,
+      })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.userId, userId), eq(schema.transactions.type, kind)))
+      .groupBy(schema.transactions.categoryId),
+  ]);
+  return sortByUsage(
+    categories,
+    usage.flatMap((u) => (u.categoryId ? [{ ...u, categoryId: u.categoryId }] : [])),
+  );
 }
 
 export async function createCategory(

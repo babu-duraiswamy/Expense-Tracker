@@ -16,7 +16,7 @@ import { todayIST } from "@/lib/dates";
 import { getCategoryBreakdown, getMonthlyTrend, getPeriodSummary } from "@/lib/reports/queries";
 import { listBudgetsWithProgress } from "@/lib/budgets/queries";
 import { listTransactions } from "@/lib/transactions/queries";
-import { listActiveCategories } from "@/lib/categories/queries";
+import { listCategoriesByUsage } from "@/lib/categories/queries";
 import { VoiceEntry } from "@/components/voice/voice-entry";
 import { computeInsightsForPeriod } from "@/lib/insights/engine";
 import { rankInsights, renderTip } from "@/lib/insights/tips";
@@ -93,8 +93,8 @@ export default async function Home() {
     computeInsightsForPeriod(userId, period),
     listTransactions(userId, {}, { limit: 5, offset: 0 }),
     auth(),
-    listActiveCategories(userId, "expense"),
-    listActiveCategories(userId, "income"),
+    listCategoriesByUsage(userId, "expense"),
+    listCategoriesByUsage(userId, "income"),
   ]);
 
   const topTips = rankInsights(insights, 3);
