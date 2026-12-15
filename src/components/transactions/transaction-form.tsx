@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusIcon } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import type { Category, Transaction } from "@/db/schema";
 import { NEED_OR_WANT_LABELS } from "@/lib/constants";
 import { todayIST } from "@/lib/dates";
@@ -65,6 +65,20 @@ export function TransactionForm(props: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [amount, setAmount] = useState(transaction ? paiseToInput(transaction.amountMinor) : "");
   const categories = lists[type];
+  const typeahead = useRef<{ text: string; timer?: ReturnType<typeof setTimeout> }>({ text: "" });
+
+  // Typing letters on the closed category field picks the matching category ("per" → Personal care).
+  function pickCategoryByTyping(char: string) {
+    const t = typeahead.current;
+    clearTimeout(t.timer);
+    t.text += char.toLowerCase();
+    t.timer = setTimeout(() => (t.text = ""), 800);
+    const named = (c: { name: string }) => c.name.toLowerCase();
+    const match =
+      categories.find((c) => named(c).startsWith(t.text)) ??
+      categories.find((c) => named(c).includes(t.text));
+    if (match) setCategoryId(match.id);
+  }
   // When the user types a sum like "30 + 40", show the total. The server re-parses the text.
   const sumTotal = (() => {
     if (!amount.includes("+")) return null;
@@ -84,6 +98,25 @@ export function TransactionForm(props: Props) {
     <form
       action={formAction}
       className="flex flex-col gap-5"
+      // Capture phase, so this runs before the dropdown's own key handling.
+      onKeyDownCapture={(e) => {
+        const target = e.target as HTMLElement;
+        const onClosedCategory =
+          target.id === "categoryId" && target.getAttribute("aria-expanded") !== "true";
+        if (!onClosedCategory || e.metaKey || e.ctrlKey || e.altKey || e.nativeEvent.isComposing) {
+          return;
+        }
+        if (e.key.length === 1 && e.key !== " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          pickCategoryByTyping(e.key);
+        } else if (e.key === "Enter" && categoryId) {
+          // A category is already chosen, so Enter saves instead of reopening the list.
+          e.preventDefault();
+          e.stopPropagation();
+          if (!pending) e.currentTarget.requestSubmit();
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
         const target = e.target as HTMLElement;
@@ -94,6 +127,11 @@ export function TransactionForm(props: Props) {
         const saves = e.metaKey || e.ctrlKey || (isTextField && !e.shiftKey);
         if (!saves) return;
         e.preventDefault();
+        if (!categoryId) {
+          // Can't save without a category: take the user there instead of showing an error.
+          document.getElementById("categoryId")?.focus();
+          return;
+        }
         if (!pending) e.currentTarget.requestSubmit();
       }}
     >

@@ -23,6 +23,7 @@ const GO_TO: Record<string, { href: string; label: string }> = {
 };
 
 export const SHORTCUTS: { keys: string[]; action: string }[] = [
+  { keys: ["e"], action: "New expense" },
   { keys: ["n"], action: "New transaction" },
   { keys: ["g", "d"], action: "Go to Dashboard" },
   { keys: ["g", "t"], action: "Go to Transactions" },
@@ -32,7 +33,7 @@ export const SHORTCUTS: { keys: string[]; action: string }[] = [
   { keys: ["/"], action: "Search transactions" },
   { keys: ["a"], action: "Ask the assistant" },
   { keys: ["Esc"], action: "Close dialogs" },
-  { keys: ["Ctrl + Enter"], action: "Save the open form" },
+  { keys: ["Enter"], action: "Save the open form (Shift + Enter = new line in a note)" },
   { keys: ["?"], action: "Show this list" },
 ];
 
@@ -65,6 +66,10 @@ export function KeyboardShortcuts() {
       }
 
       switch (e.key) {
+        case "e":
+          e.preventDefault();
+          router.push("/transactions/new?type=expense");
+          break;
         case "n":
           e.preventDefault();
           router.push("/transactions/new");
