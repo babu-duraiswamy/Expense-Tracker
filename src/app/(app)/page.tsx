@@ -16,8 +16,6 @@ import { todayIST } from "@/lib/dates";
 import { getCategoryBreakdown, getMonthlyTrend, getPeriodSummary } from "@/lib/reports/queries";
 import { listBudgetsWithProgress } from "@/lib/budgets/queries";
 import { listTransactions } from "@/lib/transactions/queries";
-import { listCategoriesByUsage } from "@/lib/categories/queries";
-import { VoiceEntry } from "@/components/voice/voice-entry";
 import { computeInsightsForPeriod } from "@/lib/insights/engine";
 import { rankInsights, renderTip } from "@/lib/insights/tips";
 import { PAYMENT_MODES } from "@/lib/constants";
@@ -82,8 +80,6 @@ export default async function Home() {
     insights,
     recent,
     session,
-    expenseCats,
-    incomeCats,
   ] = await Promise.all([
     getPeriodSummary(userId, period),
     getPeriodSummary(userId, previous),
@@ -93,8 +89,6 @@ export default async function Home() {
     computeInsightsForPeriod(userId, period),
     listTransactions(userId, {}, { limit: 5, offset: 0 }),
     auth(),
-    listCategoriesByUsage(userId, "expense"),
-    listCategoriesByUsage(userId, "income"),
   ]);
 
   const topTips = rankInsights(insights, 3);
@@ -136,7 +130,6 @@ export default async function Home() {
           <p className="text-muted-foreground mt-1 text-sm">Here is where {period.label} stands.</p>
         </div>
         <div className="flex items-center gap-2">
-          <VoiceEntry expenseCategories={expenseCats} incomeCategories={incomeCats} today={today} />
           <Link
             href="/transactions/new?type=expense"
             className={cn(

@@ -11,8 +11,6 @@ import {
   type TransactionWithCategory,
 } from "@/lib/transactions/queries";
 import { TransactionFilters } from "./filters";
-import { listActiveCategories } from "@/lib/categories/queries";
-import { VoiceEntry } from "@/components/voice/voice-entry";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "@/components/category-icon";
@@ -67,12 +65,10 @@ export default async function TransactionsPage({
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const [transactions, totals, categories, expenseCats, incomeCats] = await Promise.all([
+  const [transactions, totals, categories] = await Promise.all([
     listTransactions(userId, filters, { limit: PAGE_SIZE, offset }),
     getTransactionTotals(userId, filters),
     listCategoriesForFilter(userId),
-    listActiveCategories(userId, "expense"),
-    listActiveCategories(userId, "income"),
   ]);
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -87,7 +83,6 @@ export default async function TransactionsPage({
           <p className="text-muted-foreground mt-1 text-sm">Newest first</p>
         </div>
         <div className="flex items-center gap-2">
-          <VoiceEntry expenseCategories={expenseCats} incomeCategories={incomeCats} today={today} />
           <Link
             href="/transactions/new"
             className={cn(buttonVariants(), "hidden gap-1.5 rounded-xl sm:inline-flex")}
