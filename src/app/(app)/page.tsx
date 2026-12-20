@@ -71,25 +71,17 @@ export default async function Home() {
   const window = sixMonthWindow(today);
   const monthQuery = `from=${period.start}&to=${period.end}`;
 
-  const [
-    summary,
-    prevSummary,
-    trend,
-    breakdown,
-    budgets,
-    insights,
-    recent,
-    session,
-  ] = await Promise.all([
-    getPeriodSummary(userId, period),
-    getPeriodSummary(userId, previous),
-    getMonthlyTrend(userId, window),
-    getCategoryBreakdown(userId, period, "expense"),
-    listBudgetsWithProgress(userId, today),
-    computeInsightsForPeriod(userId, period),
-    listTransactions(userId, {}, { limit: 5, offset: 0 }),
-    auth(),
-  ]);
+  const [summary, prevSummary, trend, breakdown, budgets, insights, recent, session] =
+    await Promise.all([
+      getPeriodSummary(userId, period),
+      getPeriodSummary(userId, previous),
+      getMonthlyTrend(userId, window),
+      getCategoryBreakdown(userId, period, "expense"),
+      listBudgetsWithProgress(userId, today),
+      computeInsightsForPeriod(userId, period),
+      listTransactions(userId, {}, { limit: 5, offset: 0 }),
+      auth(),
+    ]);
 
   const topTips = rankInsights(insights, 3);
 
