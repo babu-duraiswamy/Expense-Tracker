@@ -6,6 +6,7 @@ import type { Category, Transaction } from "@/db/schema";
 import { NEED_OR_WANT_LABELS } from "@/lib/constants";
 import { todayIST } from "@/lib/dates";
 import { formatINR, paiseToInput, toPaise } from "@/lib/money";
+import { expandNoteShortcut } from "@/lib/transactions/note-shortcuts";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
 import { DateInput } from "@/components/date-input";
 import { NewCategoryDialog } from "@/components/transactions/new-category-dialog";
@@ -64,6 +65,7 @@ export function TransactionForm(props: Props) {
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [amount, setAmount] = useState(transaction ? paiseToInput(transaction.amountMinor) : "");
+  const [note, setNote] = useState(transaction?.note ?? "");
   const categories = lists[type];
   const typeahead = useRef<{ text: string; timer?: ReturnType<typeof setTimeout> }>({ text: "" });
 
@@ -253,7 +255,8 @@ export function TransactionForm(props: Props) {
           name="note"
           rows={2}
           maxLength={280}
-          defaultValue={transaction?.note ?? ""}
+          value={note}
+          onChange={(e) => setNote(expandNoteShortcut(e.target.value))}
         />
         <p className="text-muted-foreground text-xs">Enter saves · Shift+Enter for a new line</p>
       </div>

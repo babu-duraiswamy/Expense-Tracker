@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { isoToDMY, parseDMY, todayIST } from "@/lib/dates";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,6 @@ export function DateInput({
   const initial = value ?? defaultValue ?? "";
   const [text, setText] = useState(initial ? isoToDMY(initial) : "");
   const [touched, setTouched] = useState(false);
-  const pickerRef = useRef<HTMLInputElement>(null);
   const fallbackYear = Number((initial || todayIST()).slice(0, 4));
   const iso = parseDMY(text, fallbackYear);
 
@@ -93,22 +92,14 @@ export function DateInput({
           aria-invalid={showError}
           required={required}
         />
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Pick a date from the calendar"
-          className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-10 items-center justify-center"
-          onClick={() => pickerRef.current?.showPicker?.()}
-        >
-          <CalendarIcon className="size-4" />
-        </button>
-        {/* Browser calendar. Hidden: the dd/mm/yyyy field above is what people see. */}
+        <CalendarIcon className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+        {/* Real (invisible) date input laid over the icon. Tapping it opens the browser's own
+            calendar on every phone; showPicker() on a hidden input fails on mobile Safari. */}
         <input
-          ref={pickerRef}
           type="date"
           tabIndex={-1}
-          aria-hidden
-          className="pointer-events-none absolute right-0 bottom-0 size-0 opacity-0"
+          aria-label="Pick a date from the calendar"
+          className="absolute inset-y-0 right-0 w-10 cursor-pointer opacity-0"
           value={iso ?? ""}
           onChange={(e) => applyIso(e.target.value)}
         />
