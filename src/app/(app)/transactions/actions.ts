@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUserId } from "@/lib/auth/session";
+import { requireActorId, requireUserId } from "@/lib/auth/session";
 import { createRecurring } from "@/lib/recurring/queries";
 import { createTransactionSchema, updateTransactionSchema } from "@/lib/transactions/schema";
 import {
@@ -16,6 +16,7 @@ export async function createTransactionAction(
   formData: FormData,
 ): Promise<string | undefined> {
   const userId = await requireUserId();
+  const actorId = await requireActorId();
 
   const parsed = createTransactionSchema.safeParse({
     type: formData.get("type"),
@@ -28,7 +29,7 @@ export async function createTransactionAction(
 
   try {
     // createTransaction verifies the category belongs to this user before anything is saved.
-    await createTransaction(userId, parsed.data);
+    await createTransaction(userId, parsed.data, actorId);
     if (formData.get("repeatMonthly") === "on") {
       await createRecurring(userId, {
         ...parsed.data,

@@ -16,6 +16,7 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 | F-SETUP-02 | Database & schema | Setup | M | F-SETUP-01 | ☑ |
 | F-SETUP-03 | Tooling, tests & CI | Setup | M | F-SETUP-01 | ◐ |
 | F-AUTH-01 | Sign-in with allowlist | Auth | M | F-SETUP-02 | ◐ |
+| F-AUTH-02 | Shared household (two people) | Auth | M | F-AUTH-01 | ◐ |
 | F-CAT-01 | Default categories & management | Categories | M | F-AUTH-01 | ☑ |
 | F-TXN-01 | Add transaction | Transactions | M | F-CAT-01 | ☑ |
 | F-TXN-02 | Transaction list & filters | Transactions | M | F-TXN-01 | ☑ |
@@ -94,6 +95,19 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 ---
 
 ## Epic: Categories
+
+### F-AUTH-02 · Shared household (two people)
+**Priority:** M · **Requirements:** FR-AUTH-1, FR-AUTH-2 (extended)
+**Description:** A second person (signs in with Google, listed in `ALLOWED_EMAILS`) shares the owner's data. The owner (`AUTH_USER_EMAIL`) holds the data; everyone else joins that household. Everyone in it can add, edit and delete everything. Each new transaction records who added it.
+**Acceptance criteria**
+- [x] A non-owner on `ALLOWED_EMAILS` signing in sees the owner's transactions, categories, budgets and recurring items
+- [x] The owner's existing data is untouched (no data moved)
+- [x] `createdBy` is stored on new transactions; the list shows who added each one (only when there are 2+ people)
+- [x] "Added by" filter on the transactions list
+- [x] Unit tests for the household helpers
+- [ ] Verified live: she signs in with Google and sees the shared data (needs Google OAuth + `ALLOWED_EMAILS` set in Vercel)
+
+---
 
 ### F-CAT-01 · Default categories & management
 **Priority:** M · **Requirements:** FR-CAT-1…4

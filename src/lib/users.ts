@@ -1,23 +1,58 @@
-import { eq } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { seedDefaultCategories } from "@/lib/categories/queries";
+import { isHouseholdOwner } from "@/lib/household";
 
-/** Creates the user row and seeds default categories on sign-in. Both steps are idempotent. */
-export async function ensureUser(email: string): Promise<{ id: string; email: string }> {
+async function findOrCreate(email: string, name?: string | null): Promise<{ id: string }> {
   const [existing] = await db
-    .select({ id: schema.users.id, email: schema.users.email })
+    .select({ id: schema.users.id, name: schema.users.name })
     .from(schema.users)
-    .where(eq(schema.users.email, email));
+    .where(eq(sql`lower(${schema.users.email})`, email.toLowerCase()));
+  if (existing) {
+    if (!existing.name && name) {
+      await db.update(schema.users).set({ name }).where(eq(schema.users.id, existing.id));
+    }
+    return existing;
+  }
+  const [created] = await db
+    .insert(schema.users)
+    .values({ email, name: name ?? null })
+    .returning({ id: schema.users.id });
+  return created!;
+}
 
-  const user =
-    existing ??
-    (
-      await db
-        .insert(schema.users)
-        .values({ email })
-        .returning({ id: schema.users.id, email: schema.users.email })
-    )[0]!;
+/**
+ * Creates the user row on sign-in. `id` is the person; `dataId` is whose data they use:
+ * themselves if they are the owner, otherwise the household owner (F-AUTH-02).
+ */
+export async function ensureUser(
+  email: string,
+  name?: string | null,
+): Promise<{ id: string; dataId: string }> {
+  const ownerEmail = process.env.AUTH_USER_EMAIL;
+  const user = await findOrCreate(email, name);
 
-  await seedDefaultCategories(user.id);
-  return user;
+  if (isHouseholdOwner(email, ownerEmail)) {
+    await seedDefaultCategories(user.id);
+    return { id: user.id, dataId: user.id };
+  }
+
+  const owner = await findOrCreate(ownerEmail!);
+  await seedDefaultCategories(owner.id);
+  await db
+    .update(schema.users)
+    .set({ householdOwnerId: owner.id })
+    .where(eq(schema.users.id, user.id));
+  return { id: user.id, dataId: owner.id };
+}
+
+export type HouseholdMember = { id: string; name: string | null; email: string };
+
+/** The owner plus everyone who shares their data. `dataId` is the household's data id. */
+export async function listHouseholdMembers(dataId: string): Promise<HouseholdMember[]> {
+  return db
+    .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email })
+    .from(schema.users)
+    .where(or(eq(schema.users.id, dataId), eq(schema.users.householdOwnerId, dataId)))
+    .orderBy(sql`${schema.users.id} <> ${dataId}`, schema.users.createdAt);
 }

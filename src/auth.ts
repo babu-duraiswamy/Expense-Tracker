@@ -56,14 +56,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async jwt({ token, user }) {
       if (user?.email) {
-        const dbUser = await ensureUser(user.email);
-        token.userId = dbUser.id;
+        const dbUser = await ensureUser(user.email, user.name);
+        token.userId = dbUser.dataId; // whose data this person uses (household owner)
+        token.actorId = dbUser.id; // the person themselves
       }
       return token;
     },
     async session({ session, token }) {
       if (token.userId) {
         session.user.id = token.userId as string;
+        session.user.actorId = (token.actorId as string | undefined) ?? (token.userId as string);
       }
       return session;
     },

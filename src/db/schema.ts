@@ -88,6 +88,10 @@ export const users = pgTable("users", {
   name: text("name"),
   image: text("image"),
   defaultPaymentMode: paymentModeEnum("default_payment_mode"),
+  // Household members point at the owner whose data they share; null for the owner (F-AUTH-02).
+  householdOwnerId: uuid("household_owner_id").references((): AnyPgColumn => users.id, {
+    onDelete: "set null",
+  }),
   ...timestamps,
 });
 
@@ -180,6 +184,8 @@ export const transactions = pgTable(
     accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
     toAccountId: uuid("to_account_id").references(() => accounts.id, { onDelete: "set null" }),
     note: text("note"),
+    // Who added it (a household member). Null for older rows (the owner) and cron-created rows.
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     // Set when the cron created this row from a recurring rule; the rule can be deleted freely.
     recurringId: uuid("recurring_id").references(() => recurringTransactions.id, {
       onDelete: "set null",

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ChevronRightIcon, PlusIcon, ReceiptIcon } from "lucide-react";
 import { requireUserId } from "@/lib/auth/session";
 import { formatINR } from "@/lib/money";
+import { shortName } from "@/lib/household";
+import { listHouseholdMembers } from "@/lib/users";
 import { PAYMENT_MODES, type PaymentMode } from "@/lib/constants";
 import {
   getTransactionTotals,
@@ -59,18 +61,24 @@ export default async function TransactionsPage({
     categoryIds: sp.category?.split(",").filter(Boolean),
     paymentModes: sp.mode?.split(",").filter(Boolean) as PaymentMode[] | undefined,
     note: sp.q,
+    createdBy: sp.by,
     from: sp.from,
     to: sp.to,
   };
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const [transactions, totals, categories] = await Promise.all([
+  const [transactions, totals, categories, members] = await Promise.all([
     listTransactions(userId, filters, { limit: PAGE_SIZE, offset }),
     getTransactionTotals(userId, filters),
     listCategoriesForFilter(userId),
+    listHouseholdMembers(userId),
   ]);
 
+  // Only show "who added it" once the household has more than one person.
+  const people =
+    members.length > 1 ? members.map((m) => ({ id: m.id, name: shortName(m.name, m.email) })) : [];
+  const personName = new Map(people.map((p) => [p.id, p.name]));
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const grouped = groupByDate(transactions);
   const hasAnyFilter = Object.entries(sp).some(([k, v]) => k !== "page" && Boolean(v));
@@ -93,7 +101,7 @@ export default async function TransactionsPage({
         </div>
       </div>
 
-      <TransactionFilters categories={categories} />
+      <TransactionFilters categories={categories} people={people} />
 
       <div className="text-sm">
         <span className="text-muted-foreground">Income </span>
@@ -152,6 +160,9 @@ export default async function TransactionsPage({
                         <span className="text-muted-foreground truncate text-xs">
                           {PAYMENT_MODE_LABELS[t.paymentMode]}
                           {t.note ? ` · ${t.note}` : ""}
+                          {people.length > 0
+                            ? ` · ${personName.get(t.createdBy ?? userId) ?? ""}`.trimEnd()
+                            : ""}
                         </span>
                       </span>
                       <span

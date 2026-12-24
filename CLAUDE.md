@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Personal finance tracker (expenses + income now, investments later). Single user. This is a **learning project**: the owner is learning to build end to end with AI, so explain your plan before coding and keep changes small and readable.
+Personal finance tracker (expenses + income now, investments later). One household of up to two people sharing the same data (F-AUTH-02). This is a **learning project**: the owner is learning to build end to end with AI, so explain your plan before coding and keep changes small and readable.
 
 ## Source of truth
 - `docs/RAD.md`: requirements (FR-*, NFR-*), data model, architecture
@@ -33,9 +33,9 @@ drizzle/          generated migrations (never hand-edit)
 ## Non-negotiable rules
 1. **Money is integer paise** (`bigint`, `amountMinor`). Use `toPaise` / `formatINR` from `src/lib/money.ts`. Never do arithmetic on rupee floats.
 2. **Dates are IST** (`Asia/Kolkata`). `occurredOn` is a `"YYYY-MM-DD"` date string, not a timestamp. Period boundaries are computed in IST. Financial year = 1 Apr – 31 Mar.
-3. **Ownership on every query and mutation.** Every read/write filters by the signed-in user's `userId`, checked on the server. Never trust an ID from the client alone.
+3. **Ownership on every query and mutation.** Every read/write filters by `requireUserId()`, which is the *household's* data id (the owner's id, shared by everyone in the household), checked on the server. Use `requireActorId()` only to record who did something (`createdBy`). Never trust an ID from the client alone.
 4. **Transfers are not income or expense.** Exclude `type = 'transfer'` from totals, budgets and insights. Paying a credit card bill is a transfer.
-5. **Auth on everything** except `/login`. Phase A: single user via `AUTH_USER_EMAIL` + `AUTH_PASSWORD_HASH` (Credentials provider). Phase B (later): Google provider added alongside, restricted to `ALLOWED_EMAILS`.
+5. **Auth on everything** except `/login`. The owner signs in with `AUTH_USER_EMAIL` + `AUTH_PASSWORD_HASH` (Credentials) or Google. Other people sign in with Google only, restricted to `ALLOWED_EMAILS`, and join the owner's household.
 6. **Validation with Zod**, one schema shared by client and server.
 7. **Schema changes only via migrations** (`db:generate` → review SQL → `db:migrate`). Never edit files in `drizzle/`.
 8. **No secrets in code.** Use env vars; update `.env.example` when adding one.

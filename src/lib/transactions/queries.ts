@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Category, Transaction } from "@/db/schema";
 
@@ -47,6 +47,7 @@ export type CreateTransactionInput = {
 export async function createTransaction(
   userId: string,
   input: CreateTransactionInput,
+  createdBy?: string,
 ): Promise<Transaction> {
   await assertOwnedCategory(userId, input.categoryId, input.type);
 
@@ -54,6 +55,7 @@ export async function createTransaction(
     .insert(schema.transactions)
     .values({
       userId,
+      createdBy: createdBy ?? null,
       type: input.type,
       amountMinor: input.amountMinor,
       occurredOn: input.occurredOn,
@@ -109,6 +111,7 @@ export type TransactionFilters = {
   categoryIds?: string[];
   paymentModes?: Transaction["paymentMode"][];
   note?: string;
+  createdBy?: string;
   from?: string;
   to?: string;
 };
@@ -121,6 +124,14 @@ function buildFilterConditions(userId: string, filters: TransactionFilters): SQL
   }
   if (filters.paymentModes?.length) {
     conditions.push(inArray(schema.transactions.paymentMode, filters.paymentModes));
+  }
+  if (filters.createdBy) {
+    // Older rows have no creator; they belong to the household owner (whose id is `userId`).
+    conditions.push(
+      filters.createdBy === userId
+        ? or(eq(schema.transactions.createdBy, userId), isNull(schema.transactions.createdBy))!
+        : eq(schema.transactions.createdBy, filters.createdBy),
+    );
   }
   if (filters.note) conditions.push(ilike(schema.transactions.note, `%${filters.note}%`));
   if (filters.from) conditions.push(gte(schema.transactions.occurredOn, filters.from));

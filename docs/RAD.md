@@ -29,7 +29,7 @@ This document defines the requirements for a personal, web-based finance tracker
 **Out of scope (v1)**
 - Bank / SMS / UPI auto-import
 - Receipt photos and OCR
-- Multiple users or shared/household budgets
+- Per-person private data or permissions (the household of two shares everything; see F-AUTH-02)
 - Multi-currency (INR only)
 - Paid AI services of any kind
 - Investments (the data model is designed to support them; see §7)
