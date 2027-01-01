@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUserId } from "@/lib/auth/session";
+import { requireOwnerId } from "@/lib/auth/session";
 import { createBudgetSchema, updateBudgetSchema } from "@/lib/budgets/schema";
 import { createBudget, setBudgetActive, updateBudget } from "@/lib/budgets/queries";
 
@@ -21,7 +21,7 @@ export async function createBudgetAction(
   _prevState: string | undefined,
   formData: FormData,
 ): Promise<string | undefined> {
-  const userId = await requireUserId();
+  const userId = await requireOwnerId();
   const parsed = createBudgetSchema.safeParse(parseFormData(formData));
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "Invalid budget";
 
@@ -38,7 +38,7 @@ export async function updateBudgetAction(
   _prevState: string | undefined,
   formData: FormData,
 ): Promise<string | undefined> {
-  const userId = await requireUserId();
+  const userId = await requireOwnerId();
   const parsed = updateBudgetSchema.safeParse({
     ...parseFormData(formData),
     id: formData.get("id"),
@@ -55,7 +55,7 @@ export async function updateBudgetAction(
 }
 
 export async function setBudgetActiveAction(id: string, isActive: boolean): Promise<void> {
-  const userId = await requireUserId();
+  const userId = await requireOwnerId();
   await setBudgetActive(userId, id, isActive);
   revalidatePath("/budgets");
   revalidatePath("/");

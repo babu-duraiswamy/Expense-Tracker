@@ -1,4 +1,5 @@
-import { requireUserId } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
+import { isHouseholdOwnerSession, requireUserId } from "@/lib/auth/session";
 import { listActiveCategories } from "@/lib/categories/queries";
 import { listBudgetsWithProgress, listInactiveBudgets } from "@/lib/budgets/queries";
 import { todayIST } from "@/lib/dates";
@@ -9,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function BudgetsPage() {
   const userId = await requireUserId();
+  if (!(await isHouseholdOwnerSession())) redirect("/");
   const today = todayIST();
 
   const [budgets, pausedBudgets, expenseCategories] = await Promise.all([

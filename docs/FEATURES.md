@@ -104,7 +104,9 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 - [x] The owner's existing data is untouched (no data moved)
 - [x] `createdBy` is stored on new transactions; the list shows who added each one (only when there are 2+ people)
 - [x] "Added by" filter on the transactions list
-- [x] Both / Me / partner switch on the dashboard and reports (budgets stay household-wide; the budget-risk insight is hidden when one person is selected)
+- [x] Each person sees only their own entries by default (dashboard, reports, transactions); a Both / Me / partner switch (`?by=`) changes that
+- [x] Entries a person adds, including repeating ones they set up (`recurring_transactions.created_by`), belong to them
+- [x] Budgets are owner-only: hidden from the nav and dashboard, and blocked on the page and in server actions, for other members; budget tips are hidden for them
 - [x] Unit tests for the household helpers
 - [ ] Verified live: she signs in with Google and sees the shared data (needs Google OAuth + `ALLOWED_EMAILS` set in Vercel)
 

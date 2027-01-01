@@ -20,8 +20,9 @@ const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/reports", label: "Reports", icon: BarChart3Icon },
 ];
 
-export function MobileNav() {
+export function MobileNav({ showBudgets = true }: { showBudgets?: boolean }) {
   const pathname = usePathname();
+  const tabs = TABS.filter((t) => showBudgets || t.href !== "/budgets");
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -30,8 +31,11 @@ export function MobileNav() {
       className="bg-background/90 supports-[backdrop-filter]:bg-background/70 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
-        {TABS.slice(0, 2).map((tab) => (
+      <ul
+        className="mx-auto grid max-w-md items-end px-2"
+        style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}
+      >
+        {tabs.slice(0, 2).map((tab) => (
           <Tab key={tab.href} {...tab} active={isActive(tab.href)} />
         ))}
         <li className="flex justify-center">
@@ -43,7 +47,7 @@ export function MobileNav() {
             <PlusIcon className="size-6" />
           </Link>
         </li>
-        {TABS.slice(2).map((tab) => (
+        {tabs.slice(2).map((tab) => (
           <Tab key={tab.href} {...tab} active={isActive(tab.href)} />
         ))}
       </ul>

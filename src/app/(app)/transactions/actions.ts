@@ -31,11 +31,15 @@ export async function createTransactionAction(
     // createTransaction verifies the category belongs to this user before anything is saved.
     await createTransaction(userId, parsed.data, actorId);
     if (formData.get("repeatMonthly") === "on") {
-      await createRecurring(userId, {
-        ...parsed.data,
-        startDate: parsed.data.occurredOn,
-        firstEntryExists: true,
-      });
+      await createRecurring(
+        userId,
+        {
+          ...parsed.data,
+          startDate: parsed.data.occurredOn,
+          firstEntryExists: true,
+        },
+        actorId,
+      );
     }
   } catch (error) {
     return error instanceof Error ? error.message : "Could not save transaction";

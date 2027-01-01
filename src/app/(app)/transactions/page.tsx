@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ChevronRightIcon, PlusIcon, ReceiptIcon } from "lucide-react";
-import { requireUserId } from "@/lib/auth/session";
+import { requireActorId, requireUserId } from "@/lib/auth/session";
+import { PersonSwitch } from "@/components/person-switch";
 import { formatINR } from "@/lib/money";
-import { shortName } from "@/lib/household";
-import { listHouseholdMembers } from "@/lib/users";
+import { resolvePerson } from "@/lib/household";
+import { listPeople } from "@/lib/users";
 import { PAYMENT_MODES, type PaymentMode } from "@/lib/constants";
 import {
   getTransactionTotals,
@@ -55,33 +56,39 @@ export default async function TransactionsPage({
 }) {
   const sp = await searchParams;
   const userId = await requireUserId();
+  const actorId = await requireActorId();
+  const people = await listPeople(userId, actorId);
+  // Defaults to your own entries; "both" or another member via ?by=.
+  const personId = resolvePerson(
+    people.map((p) => p.id),
+    actorId,
+    sp.by,
+  );
 
   const filters: Filters = {
     type: sp.type === "expense" || sp.type === "income" ? sp.type : undefined,
     categoryIds: sp.category?.split(",").filter(Boolean),
     paymentModes: sp.mode?.split(",").filter(Boolean) as PaymentMode[] | undefined,
     note: sp.q,
-    createdBy: sp.by,
+    createdBy: personId,
     from: sp.from,
     to: sp.to,
   };
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const [transactions, totals, categories, members] = await Promise.all([
+  const [transactions, totals, categories] = await Promise.all([
     listTransactions(userId, filters, { limit: PAGE_SIZE, offset }),
     getTransactionTotals(userId, filters),
     listCategoriesForFilter(userId),
-    listHouseholdMembers(userId),
   ]);
 
-  // Only show "who added it" once the household has more than one person.
-  const people =
-    members.length > 1 ? members.map((m) => ({ id: m.id, name: shortName(m.name, m.email) })) : [];
   const personName = new Map(people.map((p) => [p.id, p.name]));
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const grouped = groupByDate(transactions);
-  const hasAnyFilter = Object.entries(sp).some(([k, v]) => k !== "page" && Boolean(v));
+  const hasAnyFilter = Object.entries(sp).some(
+    ([k, v]) => k !== "page" && k !== "by" && Boolean(v),
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -101,7 +108,12 @@ export default async function TransactionsPage({
         </div>
       </div>
 
-      <TransactionFilters categories={categories} people={people} />
+      <PersonSwitch
+        people={people}
+        selected={people.length > 0 ? (personId ?? "both") : undefined}
+      />
+
+      <TransactionFilters categories={categories} />
 
       <div className="text-sm">
         <span className="text-muted-foreground">Income </span>
@@ -160,7 +172,7 @@ export default async function TransactionsPage({
                         <span className="text-muted-foreground truncate text-xs">
                           {PAYMENT_MODE_LABELS[t.paymentMode]}
                           {t.note ? ` · ${t.note}` : ""}
-                          {people.length > 0
+                          {people.length > 0 && !personId
                             ? ` · ${personName.get(t.createdBy ?? userId) ?? ""}`.trimEnd()
                             : ""}
                         </span>

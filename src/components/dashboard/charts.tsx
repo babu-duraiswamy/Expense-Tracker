@@ -94,10 +94,12 @@ export function CategoryDonut({
   data,
   from,
   to,
+  personId,
 }: {
   data: DonutSlice[];
   from: string;
   to: string;
+  personId?: string;
 }) {
   const total = data.reduce((sum, d) => sum + d.totalMinor, 0);
   const [selected, setSelected] = useState<{ slice: DonutSlice; color: string } | null>(null);
@@ -170,6 +172,7 @@ export function CategoryDonut({
           color={selected.color}
           from={from}
           to={to}
+          personId={personId}
           onClose={() => setSelected(null)}
         />
       )}
@@ -182,12 +185,14 @@ function CategoryTransactionsDialog({
   color,
   from,
   to,
+  personId,
   onClose,
 }: {
   slice: DonutSlice;
   color: string;
   from: string;
   to: string;
+  personId?: string;
   onClose: () => void;
 }) {
   // "Other" first lists its categories; picking one drills into that category alone.
@@ -217,7 +222,13 @@ function CategoryTransactionsDialog({
         </DialogHeader>
 
         {active ? (
-          <TransactionList key={active.name} slice={active} from={from} to={to} />
+          <TransactionList
+            key={active.name}
+            slice={active}
+            from={from}
+            to={to}
+            personId={personId}
+          />
         ) : (
           <ul className="divide-border -mx-1 flex max-h-[60vh] flex-col divide-y overflow-y-auto">
             {slice.children?.map((c) => (
@@ -248,19 +259,29 @@ function CategoryTransactionsDialog({
   );
 }
 
-function TransactionList({ slice, from, to }: { slice: DonutSlice; from: string; to: string }) {
+function TransactionList({
+  slice,
+  from,
+  to,
+  personId,
+}: {
+  slice: DonutSlice;
+  from: string;
+  to: string;
+  personId?: string;
+}) {
   const [rows, setRows] = useState<CategoryTransaction[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    listCategoryTransactionsAction({ categoryIds: slice.categoryIds, from, to })
+    listCategoryTransactionsAction({ categoryIds: slice.categoryIds, from, to, by: personId })
       .then((r) => !cancelled && setRows(r))
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [slice, from, to]);
+  }, [slice, from, to, personId]);
 
   if (failed) {
     return (

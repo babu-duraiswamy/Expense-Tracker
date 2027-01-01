@@ -1,4 +1,5 @@
-import { requireActorId, requireUserId } from "@/lib/auth/session";
+import { isHouseholdOwnerSession, requireActorId, requireUserId } from "@/lib/auth/session";
+import { resolvePerson } from "@/lib/household";
 import { listPeople } from "@/lib/users";
 import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
@@ -70,9 +71,15 @@ export default async function ReportsPage({
 }) {
   const sp = await searchParams;
   const userId = await requireUserId();
-  const people = await listPeople(userId, await requireActorId());
-  // Only accept a real household member; anything else means "Both".
-  const personId = people.find((p) => p.id === sp.by)?.id;
+  const actorId = await requireActorId();
+  const isOwner = await isHouseholdOwnerSession();
+  const people = await listPeople(userId, actorId);
+  // Defaults to your own entries; "both" or another member via ?by=.
+  const personId = resolvePerson(
+    people.map((p) => p.id),
+    actorId,
+    sp.by,
+  );
   const { period, preset } = resolvePeriod(sp);
   const previous = previousPeriod(period);
   const months = enumerateMonths(period.start, period.end);
@@ -94,7 +101,7 @@ export default async function ReportsPage({
     getNeedsVsWants(userId, period, personId),
     getTopExpenses(userId, period, 5, personId),
     months.length > 1 ? getMonthlyTrend(userId, period, personId) : Promise.resolve([]),
-    computeInsightsForPeriod(userId, period, personId),
+    computeInsightsForPeriod(userId, period, personId, isOwner),
   ]);
 
   const totalExpense = summary.expenseMinor;

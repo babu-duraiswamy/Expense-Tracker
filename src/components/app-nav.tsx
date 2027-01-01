@@ -23,12 +23,12 @@ const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/categories", label: "Categories", icon: TagsIcon },
 ];
 
-export function AppNav() {
+export function AppNav({ showBudgets = true }: { showBudgets?: boolean }) {
   const pathname = usePathname();
 
   return (
     <nav className="bg-muted/60 flex items-center gap-1 rounded-xl p-1">
-      {LINKS.map((link) => {
+      {LINKS.filter((l) => showBudgets || l.href !== "/budgets").map((link) => {
         const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
         const Icon = link.icon;
         return (

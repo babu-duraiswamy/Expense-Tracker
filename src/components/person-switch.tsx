@@ -14,8 +14,7 @@ export function PersonSwitch({ people, selected }: { people: Person[]; selected?
 
   function choose(value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value === "both") params.delete("by");
-    else params.set("by", value);
+    params.set("by", value);
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname);
   }

@@ -153,6 +153,8 @@ export const recurringTransactions = pgTable(
       .references(() => categories.id, { onDelete: "restrict" }),
     paymentMode: paymentModeEnum("payment_mode").notNull(),
     note: text("note"),
+    // Who set the rule up; entries it creates are attributed to them. Null = the owner.
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     dayOfMonth: integer("day_of_month").notNull(),
     startDate: date("start_date", { mode: "string" }).notNull(),
     lastRunOn: date("last_run_on", { mode: "string" }),

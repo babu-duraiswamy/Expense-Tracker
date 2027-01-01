@@ -10,6 +10,7 @@ const querySchema = z.object({
   categoryIds: z.array(z.string().uuid()).min(1).max(100),
   from: dateString,
   to: dateString,
+  by: z.string().uuid().optional(),
 });
 
 export type CategoryTransaction = {
@@ -26,10 +27,10 @@ export async function listCategoryTransactionsAction(
   input: z.input<typeof querySchema>,
 ): Promise<CategoryTransaction[]> {
   const userId = await requireUserId();
-  const { categoryIds, from, to } = querySchema.parse(input);
+  const { categoryIds, from, to, by } = querySchema.parse(input);
   const rows = await listTransactions(
     userId,
-    { type: "expense", categoryIds, from, to },
+    { type: "expense", categoryIds, from, to, createdBy: by },
     { limit: 200, offset: 0 },
   );
   return rows.map((r) => ({

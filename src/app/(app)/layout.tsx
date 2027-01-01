@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { PlusIcon, WalletCardsIcon } from "lucide-react";
 import { auth } from "@/auth";
+import { isHouseholdOwnerSession } from "@/lib/auth/session";
 import { AppNav } from "@/components/app-nav";
 import { UserMenu } from "@/components/user-menu";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { PwaRegister } from "@/components/install-app";
 import { MobileNav } from "@/components/mobile-nav";
-import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
+  const isOwner = await isHouseholdOwnerSession();
 
   return (
     <div className="app-backdrop min-h-dvh">
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
           <div className="flex min-w-0 items-center gap-2">
             <div className="hidden min-w-0 [scrollbar-width:none] overflow-x-auto md:block [&::-webkit-scrollbar]:hidden">
-              <AppNav />
+              <AppNav showBudgets={isOwner} />
             </div>
             <Link
               href="/transactions/new"
@@ -50,8 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="mx-auto max-w-6xl px-5 pt-8 pb-28 sm:px-8 sm:pt-12 md:pb-16">
         {children}
       </main>
-      <MobileNav />
-      <AssistantPanel />
+      <MobileNav showBudgets={isOwner} />
     </div>
   );
 }

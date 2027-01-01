@@ -24,6 +24,7 @@ export async function computeInsightsForPeriod(
   userId: string,
   period: Period,
   personId?: string,
+  includeBudgets = true,
 ): Promise<Insight[]> {
   const previous = previousPeriod(period);
   const today = todayIST();
@@ -52,7 +53,7 @@ export async function computeInsightsForPeriod(
     ...needsWantsGuideline(summary.incomeMinor, needsVsWants.needMinor, needsVsWants.wantMinor),
     ...smallLeaks(smallGroups, periodLengthDays(period)),
     ...savingsRateTrend(monthlyTrend),
-    // Budgets are shared by the household, so they only make sense for the "Both" view.
-    ...(personId ? [] : budgetRisk(budgets)),
+    // Budgets belong to the household owner; others never see budget tips.
+    ...(includeBudgets ? budgetRisk(budgets) : []),
   ];
 }

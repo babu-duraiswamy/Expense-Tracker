@@ -13,15 +13,7 @@ import { cn } from "@/lib/utils";
 
 type CategoryOption = { id: string; name: string; kind: "expense" | "income" };
 
-type PersonOption = { id: string; name: string };
-
-export function TransactionFilters({
-  categories,
-  people,
-}: {
-  categories: CategoryOption[];
-  people: PersonOption[];
-}) {
+export function TransactionFilters({ categories }: { categories: CategoryOption[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -29,13 +21,11 @@ export function TransactionFilters({
   const type = searchParams.get("type") ?? "all";
   const categoryIds = searchParams.get("category")?.split(",").filter(Boolean) ?? [];
   const paymentModes = searchParams.get("mode")?.split(",").filter(Boolean) ?? [];
-  const by = searchParams.get("by") ?? "";
   const note = searchParams.get("q") ?? "";
   const from = searchParams.get("from") ?? "";
   const to = searchParams.get("to") ?? "";
 
-  const activeAdvanced =
-    categoryIds.length + paymentModes.length + (by ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0);
+  const activeAdvanced = categoryIds.length + paymentModes.length + (from ? 1 : 0) + (to ? 1 : 0);
   const [open, setOpen] = useState(activeAdvanced > 0);
 
   useEffect(() => {
@@ -174,23 +164,6 @@ export function TransactionFilters({
             </div>
           </div>
 
-          {people.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <Label className="text-xs">Added by</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {people.map((p) => (
-                  <Chip
-                    key={p.id}
-                    active={by === p.id}
-                    onClick={() => navigate({ by: by === p.id ? null : p.id })}
-                  >
-                    {p.name}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-          )}
-
           {activeAdvanced > 0 && (
             <div>
               <Button
@@ -198,9 +171,7 @@ export function TransactionFilters({
                 variant="ghost"
                 size="sm"
                 className="text-muted-foreground"
-                onClick={() =>
-                  navigate({ category: null, mode: null, by: null, from: null, to: null })
-                }
+                onClick={() => navigate({ category: null, mode: null, from: null, to: null })}
               >
                 <XIcon className="size-3.5" />
                 Clear advanced filters

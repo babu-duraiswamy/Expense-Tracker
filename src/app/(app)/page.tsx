@@ -9,7 +9,8 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { auth } from "@/auth";
-import { requireActorId, requireUserId } from "@/lib/auth/session";
+import { isHouseholdOwnerSession, requireActorId, requireUserId } from "@/lib/auth/session";
+import { resolvePerson } from "@/lib/household";
 import { listPeople } from "@/lib/users";
 import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
@@ -71,15 +72,22 @@ export default async function Home({
 }) {
   const sp = await searchParams;
   const userId = await requireUserId();
-  const people = await listPeople(userId, await requireActorId());
-  // Only accept a real household member; anything else means "Both".
-  const personId = people.find((p) => p.id === sp.by)?.id;
+  const actorId = await requireActorId();
+  const isOwner = await isHouseholdOwnerSession();
+  const people = await listPeople(userId, actorId);
+  // Defaults to your own entries; "both" or another member via ?by=.
+  const personId = resolvePerson(
+    people.map((p) => p.id),
+    actorId,
+    sp.by,
+  );
+  const byParam = people.length > 0 ? `&by=${personId ?? "both"}` : "";
   const today = todayIST();
   const now = new Date();
   const period = thisMonth(today);
   const previous = previousPeriod(period);
   const window = sixMonthWindow(today);
-  const monthQuery = `from=${period.start}&to=${period.end}${personId ? `&by=${personId}` : ""}`;
+  const monthQuery = `from=${period.start}&to=${period.end}${byParam}`;
 
   const [summary, prevSummary, trend, breakdown, budgets, insights, recent, session] =
     await Promise.all([
@@ -87,8 +95,8 @@ export default async function Home({
       getPeriodSummary(userId, previous, personId),
       getMonthlyTrend(userId, window, personId),
       getCategoryBreakdown(userId, period, "expense", personId),
-      listBudgetsWithProgress(userId, today),
-      computeInsightsForPeriod(userId, period, personId),
+      isOwner ? listBudgetsWithProgress(userId, today) : Promise.resolve([]),
+      computeInsightsForPeriod(userId, period, personId, isOwner),
       listTransactions(userId, { createdBy: personId }, { limit: 5, offset: 0 }),
       auth(),
     ]);
@@ -217,7 +225,12 @@ export default async function Home({
                 No expenses yet this month.
               </p>
             ) : (
-              <CategoryDonut data={topCategories} from={period.start} to={period.end} />
+              <CategoryDonut
+                data={topCategories}
+                from={period.start}
+                to={period.end}
+                personId={personId}
+              />
             )}
           </CardContent>
         </Card>

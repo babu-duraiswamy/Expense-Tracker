@@ -19,11 +19,13 @@ export type CreateRecurringInput = {
 export async function createRecurring(
   userId: string,
   input: CreateRecurringInput,
+  createdBy?: string,
 ): Promise<RecurringTransaction> {
   const [row] = await db
     .insert(schema.recurringTransactions)
     .values({
       userId,
+      createdBy: createdBy ?? null,
       type: input.type,
       amountMinor: input.amountMinor,
       categoryId: input.categoryId,
@@ -86,6 +88,7 @@ export async function generateDueTransactions(today: string): Promise<number> {
       .values(
         dates.map((occurredOn) => ({
           userId: rule.userId,
+          createdBy: rule.createdBy,
           type: rule.type,
           amountMinor: rule.amountMinor,
           occurredOn,
