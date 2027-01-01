@@ -11,12 +11,19 @@ import {
 import { auth } from "@/auth";
 import { isHouseholdOwnerSession, requireActorId, requireUserId } from "@/lib/auth/session";
 import { resolvePerson } from "@/lib/household";
+import { buildPersonSplit } from "@/lib/household-split";
+import { HouseholdSplit } from "@/components/household/household-split";
 import { listPeople } from "@/lib/users";
 import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
 import { customPeriod, monthPeriod, previousPeriod, thisMonth } from "@/lib/periods";
 import { todayIST } from "@/lib/dates";
-import { getCategoryBreakdown, getMonthlyTrend, getPeriodSummary } from "@/lib/reports/queries";
+import {
+  getCategoryBreakdown,
+  getMonthlyTrend,
+  getPeriodSummary,
+  getPersonTotalsRaw,
+} from "@/lib/reports/queries";
 import { listBudgetsWithProgress } from "@/lib/budgets/queries";
 import { listTransactions } from "@/lib/transactions/queries";
 import { computeInsightsForPeriod } from "@/lib/insights/engine";
@@ -100,6 +107,12 @@ export default async function Home({
       listTransactions(userId, { createdBy: personId }, { limit: 5, offset: 0 }),
       auth(),
     ]);
+
+  // Combined ("Both") view: how the household total breaks down per person.
+  const split =
+    people.length > 0 && !personId
+      ? buildPersonSplit(await getPersonTotalsRaw(userId, period), userId, people)
+      : null;
 
   const topTips = rankInsights(insights, 3);
 
@@ -200,6 +213,8 @@ export default async function Home({
           footnote={prevRate === null ? "no income last month" : "points vs last month"}
         />
       </section>
+
+      {split && <HouseholdSplit split={split} periodLabel={period.label} />}
 
       <section className="grid gap-4 lg:grid-cols-3">
         <Card className="rounded-2xl lg:col-span-2">

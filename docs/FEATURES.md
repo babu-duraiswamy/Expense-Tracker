@@ -106,6 +106,7 @@ Companion to `RAD.md`. Each feature lists its requirements (FR-IDs), priority, d
 - [x] "Added by" filter on the transactions list
 - [x] Each person sees only their own entries by default (dashboard, reports, transactions); a Both / Me / partner switch (`?by=`) changes that
 - [x] Entries a person adds, including repeating ones they set up (`recurring_transactions.created_by`), belong to them
+- [x] "Both" view is a collated household view: combined income / expense / net, a per-person split (with each person's share of spend) on the dashboard and reports, spending by category split by person on reports, and the transactions list can be grouped by date or by person with per-person totals
 - [x] Budgets are owner-only: hidden from the nav and dashboard, and blocked on the page and in server actions, for other members; budget tips are hidden for them
 - [x] Unit tests for the household helpers
 - [ ] Verified live: she signs in with Google and sees the shared data (needs Google OAuth + `ALLOWED_EMAILS` set in Vercel)

@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import type { Period } from "@/lib/periods";
 import { enumerateMonths } from "@/lib/periods";
 import { personCondition } from "@/lib/people";
+import type { RawCategoryPersonRow, RawPersonRow } from "@/lib/household-split";
 
 /** Transfers are excluded from every report rule (rule 4). */
 function periodConditions(userId: string, period: Period, personId?: string): SQL {
@@ -233,4 +234,46 @@ export async function getCategoryMonthly(
     .groupBy(sql`to_char(${schema.transactions.occurredOn}, 'YYYY-MM')`)
     .orderBy(sql`to_char(${schema.transactions.occurredOn}, 'YYYY-MM')`);
   return rows.map((r) => ({ month: r.month, totalMinor: Number(r.total) }));
+}
+
+/** Income and expense per creator (null = older entries). Fold with buildPersonSplit. */
+export async function getPersonTotalsRaw(userId: string, period: Period): Promise<RawPersonRow[]> {
+  const rows = await db
+    .select({
+      createdBy: schema.transactions.createdBy,
+      type: schema.transactions.type,
+      total: sql<string>`sum(${schema.transactions.amountMinor})`,
+    })
+    .from(schema.transactions)
+    .where(periodConditions(userId, period))
+    .groupBy(schema.transactions.createdBy, schema.transactions.type);
+  return rows
+    .filter((r) => r.type === "income" || r.type === "expense")
+    .map((r) => ({
+      createdBy: r.createdBy,
+      type: r.type as "income" | "expense",
+      totalMinor: Number(r.total),
+    }));
+}
+
+/** Expense per category per creator. Fold with buildCategoryByPerson. */
+export async function getCategoryPersonRaw(
+  userId: string,
+  period: Period,
+): Promise<RawCategoryPersonRow[]> {
+  const rows = await db
+    .select({
+      categoryName: schema.categories.name,
+      createdBy: schema.transactions.createdBy,
+      total: sql<string>`sum(${schema.transactions.amountMinor})`,
+    })
+    .from(schema.transactions)
+    .innerJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
+    .where(and(periodConditions(userId, period), eq(schema.transactions.type, "expense")))
+    .groupBy(schema.categories.name, schema.transactions.createdBy);
+  return rows.map((r) => ({
+    categoryName: r.categoryName,
+    createdBy: r.createdBy,
+    totalMinor: Number(r.total),
+  }));
 }

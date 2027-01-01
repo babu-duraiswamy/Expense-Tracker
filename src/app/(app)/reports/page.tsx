@@ -1,5 +1,7 @@
 import { isHouseholdOwnerSession, requireActorId, requireUserId } from "@/lib/auth/session";
 import { resolvePerson } from "@/lib/household";
+import { buildCategoryByPerson, buildPersonSplit } from "@/lib/household-split";
+import { CategoryByPerson, HouseholdSplit } from "@/components/household/household-split";
 import { listPeople } from "@/lib/users";
 import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
@@ -19,7 +21,9 @@ import {
   getMonthlyTrend,
   getNeedsVsWants,
   getPaymentModeSplit,
+  getCategoryPersonRaw,
   getPeriodSummary,
+  getPersonTotalsRaw,
   getTopExpenses,
 } from "@/lib/reports/queries";
 import { PAYMENT_MODES } from "@/lib/constants";
@@ -104,6 +108,15 @@ export default async function ReportsPage({
     computeInsightsForPeriod(userId, period, personId, isOwner),
   ]);
 
+  // Combined ("Both") view: per-person totals and a per-person split of each category.
+  const bothView = people.length > 0 && !personId;
+  const split = bothView
+    ? buildPersonSplit(await getPersonTotalsRaw(userId, period), userId, people)
+    : null;
+  const categoryByPerson = bothView
+    ? buildCategoryByPerson(await getCategoryPersonRaw(userId, period), userId)
+    : [];
+
   const totalExpense = summary.expenseMinor;
   const needWantTotal = needsVsWants.needMinor + needsVsWants.wantMinor;
   const topTips = rankInsights(insights, 5);
@@ -156,6 +169,9 @@ export default async function ReportsPage({
           </CardContent>
         </Card>
       </div>
+
+      {split && <HouseholdSplit split={split} periodLabel={period.label} />}
+      {bothView && <CategoryByPerson rows={categoryByPerson} people={people} />}
 
       {topTips.length > 0 && (
         <Card>

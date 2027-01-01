@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRightIcon, PlusIcon, ReceiptIcon } from "lucide-react";
 import { requireActorId, requireUserId } from "@/lib/auth/session";
 import { PersonSwitch } from "@/components/person-switch";
+import { GroupToggle } from "@/components/household/group-toggle";
 import { formatINR } from "@/lib/money";
 import { resolvePerson } from "@/lib/household";
 import { listPeople } from "@/lib/users";
@@ -49,6 +50,36 @@ function dateHeading(isoDate: string, todayISO: string): string {
   }).format(new Date(Date.UTC(iy, im - 1, id)));
 }
 
+function TransactionRow({ t, who }: { t: TransactionWithCategory; who?: string }) {
+  const isIncome = t.type === "income";
+  return (
+    <Link
+      href={`/transactions/${t.id}/edit`}
+      className="hover:bg-muted/50 active:bg-muted flex items-center gap-3 px-4 py-3.5 transition-colors"
+    >
+      <CategoryIcon name={t.categoryName} kind={t.type} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium">{t.categoryName ?? "Uncategorised"}</span>
+        <span className="text-muted-foreground truncate text-xs">
+          {PAYMENT_MODE_LABELS[t.paymentMode]}
+          {t.note ? ` · ${t.note}` : ""}
+          {who ? ` · ${who}` : ""}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "shrink-0 text-sm font-semibold tabular-nums",
+          isIncome ? "text-emerald-600" : "text-foreground",
+        )}
+      >
+        {isIncome ? "+" : "−"}
+        {formatINR(t.amountMinor)}
+      </span>
+      <ChevronRightIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+    </Link>
+  );
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -84,10 +115,28 @@ export default async function TransactionsPage({
   ]);
 
   const personName = new Map(people.map((p) => [p.id, p.name]));
+  const bothView = people.length > 0 && !personId;
+  const byPerson = bothView && sp.group === "person";
+  const whoFor = (t: TransactionWithCategory) =>
+    bothView ? personName.get(t.createdBy ?? userId) : undefined;
+
+  // Grouped by person: each person's latest entries with their own income / expense totals.
+  const personBlocks = byPerson
+    ? await Promise.all(
+        people.map(async (p) => {
+          const f = { ...filters, createdBy: p.id };
+          const [items, sums] = await Promise.all([
+            listTransactions(userId, f, { limit: PAGE_SIZE, offset: 0 }),
+            getTransactionTotals(userId, f),
+          ]);
+          return { person: p, items, sums };
+        }),
+      )
+    : [];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const grouped = groupByDate(transactions);
   const hasAnyFilter = Object.entries(sp).some(
-    ([k, v]) => k !== "page" && k !== "by" && Boolean(v),
+    ([k, v]) => k !== "page" && k !== "by" && k !== "group" && Boolean(v),
   );
 
   return (
@@ -113,6 +162,8 @@ export default async function TransactionsPage({
         selected={people.length > 0 ? (personId ?? "both") : undefined}
       />
 
+      {bothView && <GroupToggle selected={byPerson ? "person" : "date"} />}
+
       <TransactionFilters categories={categories} />
 
       <div className="text-sm">
@@ -130,7 +181,42 @@ export default async function TransactionsPage({
         <span className="font-semibold tabular-nums">{formatINR(totals.netMinor)}</span>
       </div>
 
-      {grouped.length === 0 ? (
+      {byPerson ? (
+        <div className="flex flex-col gap-6">
+          {personBlocks.map(({ person, items, sums }) => (
+            <section key={person.id} className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+                <h2 className="text-sm font-semibold">{person.name}</h2>
+                <span className="text-xs">
+                  <span className="text-muted-foreground">Income </span>
+                  <span className="font-semibold text-emerald-600 tabular-nums">
+                    {formatINR(sums.incomeMinor)}
+                  </span>
+                  <span className="text-muted-foreground mx-2">·</span>
+                  <span className="text-muted-foreground">Expense </span>
+                  <span className="font-semibold text-rose-600 tabular-nums">
+                    {formatINR(sums.expenseMinor)}
+                  </span>
+                </span>
+              </div>
+              {items.length === 0 ? (
+                <p className="text-muted-foreground px-1 text-sm">Nothing here.</p>
+              ) : (
+                <div className="bg-card ring-foreground/5 divide-border divide-y overflow-hidden rounded-2xl shadow-sm ring-1">
+                  {items.map((t) => (
+                    <TransactionRow key={t.id} t={t} />
+                  ))}
+                </div>
+              )}
+              {items.length === PAGE_SIZE && (
+                <p className="text-muted-foreground px-1 text-xs">
+                  Showing the latest {PAGE_SIZE}. Pick {person.name} above to see more.
+                </p>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : grouped.length === 0 ? (
         <div className="bg-card ring-foreground/5 flex flex-col items-center gap-3 rounded-2xl px-6 py-12 text-center shadow-sm ring-1">
           <span className="bg-muted flex size-12 items-center justify-center rounded-full">
             <ReceiptIcon className="text-muted-foreground size-5" />
@@ -156,43 +242,9 @@ export default async function TransactionsPage({
                 {dateHeading(date, today)}
               </h2>
               <div className="bg-card ring-foreground/5 divide-border divide-y overflow-hidden rounded-2xl shadow-sm ring-1">
-                {items.map((t) => {
-                  const isIncome = t.type === "income";
-                  return (
-                    <Link
-                      key={t.id}
-                      href={`/transactions/${t.id}/edit`}
-                      className="hover:bg-muted/50 active:bg-muted flex items-center gap-3 px-4 py-3.5 transition-colors"
-                    >
-                      <CategoryIcon name={t.categoryName} kind={t.type} />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm font-medium">
-                          {t.categoryName ?? "Uncategorised"}
-                        </span>
-                        <span className="text-muted-foreground truncate text-xs">
-                          {PAYMENT_MODE_LABELS[t.paymentMode]}
-                          {t.note ? ` · ${t.note}` : ""}
-                          {people.length > 0 && !personId
-                            ? ` · ${personName.get(t.createdBy ?? userId) ?? ""}`.trimEnd()
-                            : ""}
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          "shrink-0 text-sm font-semibold tabular-nums",
-                          isIncome ? "text-emerald-600" : "text-foreground",
-                        )}
-                      >
-                        {isIncome ? "+" : "−"}
-                        {formatINR(t.amountMinor)}
-                      </span>
-                      <ChevronRightIcon
-                        className="text-muted-foreground size-4 shrink-0"
-                        aria-hidden
-                      />
-                    </Link>
-                  );
-                })}
+                {items.map((t) => (
+                  <TransactionRow key={t.id} t={t} who={whoFor(t)} />
+                ))}
               </div>
             </section>
           ))}
