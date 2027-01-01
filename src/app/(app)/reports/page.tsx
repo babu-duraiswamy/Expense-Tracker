@@ -1,4 +1,6 @@
-import { requireUserId } from "@/lib/auth/session";
+import { requireActorId, requireUserId } from "@/lib/auth/session";
+import { listPeople } from "@/lib/users";
+import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
 import {
   type Period,
@@ -68,6 +70,9 @@ export default async function ReportsPage({
 }) {
   const sp = await searchParams;
   const userId = await requireUserId();
+  const people = await listPeople(userId, await requireActorId());
+  // Only accept a real household member; anything else means "Both".
+  const personId = people.find((p) => p.id === sp.by)?.id;
   const { period, preset } = resolvePeriod(sp);
   const previous = previousPeriod(period);
   const months = enumerateMonths(period.start, period.end);
@@ -82,14 +87,14 @@ export default async function ReportsPage({
     trend,
     insights,
   ] = await Promise.all([
-    getPeriodSummary(userId, period),
-    getPeriodSummary(userId, previous),
-    getCategoryBreakdown(userId, period, "expense"),
-    getPaymentModeSplit(userId, period),
-    getNeedsVsWants(userId, period),
-    getTopExpenses(userId, period, 5),
-    months.length > 1 ? getMonthlyTrend(userId, period) : Promise.resolve([]),
-    computeInsightsForPeriod(userId, period),
+    getPeriodSummary(userId, period, personId),
+    getPeriodSummary(userId, previous, personId),
+    getCategoryBreakdown(userId, period, "expense", personId),
+    getPaymentModeSplit(userId, period, personId),
+    getNeedsVsWants(userId, period, personId),
+    getTopExpenses(userId, period, 5, personId),
+    months.length > 1 ? getMonthlyTrend(userId, period, personId) : Promise.resolve([]),
+    computeInsightsForPeriod(userId, period, personId),
   ]);
 
   const totalExpense = summary.expenseMinor;
@@ -104,6 +109,8 @@ export default async function ReportsPage({
           Income, spend and savings for any period, compared with the one before it.
         </p>
       </div>
+
+      <PersonSwitch people={people} selected={personId} />
 
       <PeriodPicker activePreset={preset} period={period} />
 

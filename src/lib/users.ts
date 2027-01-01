@@ -1,7 +1,7 @@
 import { eq, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { seedDefaultCategories } from "@/lib/categories/queries";
-import { isHouseholdOwner } from "@/lib/household";
+import { isHouseholdOwner, shortName } from "@/lib/household";
 
 async function findOrCreate(email: string, name?: string | null): Promise<{ id: string }> {
   const [existing] = await db
@@ -55,4 +55,17 @@ export async function listHouseholdMembers(dataId: string): Promise<HouseholdMem
     .from(schema.users)
     .where(or(eq(schema.users.id, dataId), eq(schema.users.householdOwnerId, dataId)))
     .orderBy(sql`${schema.users.id} <> ${dataId}`, schema.users.createdAt);
+}
+
+export type PersonOption = { id: string; name: string; isMe: boolean };
+
+/** People for the mine / hers / both switch. Empty when only one person uses the household. */
+export async function listPeople(dataId: string, actorId: string): Promise<PersonOption[]> {
+  const members = await listHouseholdMembers(dataId);
+  if (members.length < 2) return [];
+  return members.map((m) => ({
+    id: m.id,
+    name: m.id === actorId ? "Me" : shortName(m.name, m.email),
+    isMe: m.id === actorId,
+  }));
 }

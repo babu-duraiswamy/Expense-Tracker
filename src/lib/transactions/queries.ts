@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Category, Transaction } from "@/db/schema";
+import { personCondition } from "@/lib/people";
 
 /** Payment mode is no longer asked on the form; new entries get this value. */
 const DEFAULT_PAYMENT_MODE = "cash" as const;
@@ -125,14 +126,8 @@ function buildFilterConditions(userId: string, filters: TransactionFilters): SQL
   if (filters.paymentModes?.length) {
     conditions.push(inArray(schema.transactions.paymentMode, filters.paymentModes));
   }
-  if (filters.createdBy) {
-    // Older rows have no creator; they belong to the household owner (whose id is `userId`).
-    conditions.push(
-      filters.createdBy === userId
-        ? or(eq(schema.transactions.createdBy, userId), isNull(schema.transactions.createdBy))!
-        : eq(schema.transactions.createdBy, filters.createdBy),
-    );
-  }
+  const person = personCondition(userId, filters.createdBy);
+  if (person) conditions.push(person);
   if (filters.note) conditions.push(ilike(schema.transactions.note, `%${filters.note}%`));
   if (filters.from) conditions.push(gte(schema.transactions.occurredOn, filters.from));
   if (filters.to) conditions.push(lte(schema.transactions.occurredOn, filters.to));

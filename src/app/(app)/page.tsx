@@ -9,7 +9,9 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { auth } from "@/auth";
-import { requireUserId } from "@/lib/auth/session";
+import { requireActorId, requireUserId } from "@/lib/auth/session";
+import { listPeople } from "@/lib/users";
+import { PersonSwitch } from "@/components/person-switch";
 import { formatINR, percentChange } from "@/lib/money";
 import { customPeriod, monthPeriod, previousPeriod, thisMonth } from "@/lib/periods";
 import { todayIST } from "@/lib/dates";
@@ -62,24 +64,32 @@ function sixMonthWindow(today: string) {
   return customPeriod(monthPeriod(y, m - 5).start, thisMonth(today).end);
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const sp = await searchParams;
   const userId = await requireUserId();
+  const people = await listPeople(userId, await requireActorId());
+  // Only accept a real household member; anything else means "Both".
+  const personId = people.find((p) => p.id === sp.by)?.id;
   const today = todayIST();
   const now = new Date();
   const period = thisMonth(today);
   const previous = previousPeriod(period);
   const window = sixMonthWindow(today);
-  const monthQuery = `from=${period.start}&to=${period.end}`;
+  const monthQuery = `from=${period.start}&to=${period.end}${personId ? `&by=${personId}` : ""}`;
 
   const [summary, prevSummary, trend, breakdown, budgets, insights, recent, session] =
     await Promise.all([
-      getPeriodSummary(userId, period),
-      getPeriodSummary(userId, previous),
-      getMonthlyTrend(userId, window),
-      getCategoryBreakdown(userId, period, "expense"),
+      getPeriodSummary(userId, period, personId),
+      getPeriodSummary(userId, previous, personId),
+      getMonthlyTrend(userId, window, personId),
+      getCategoryBreakdown(userId, period, "expense", personId),
       listBudgetsWithProgress(userId, today),
-      computeInsightsForPeriod(userId, period),
-      listTransactions(userId, {}, { limit: 5, offset: 0 }),
+      computeInsightsForPeriod(userId, period, personId),
+      listTransactions(userId, { createdBy: personId }, { limit: 5, offset: 0 }),
       auth(),
     ]);
 
@@ -121,7 +131,8 @@ export default async function Home() {
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Here is where {period.label} stands.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PersonSwitch people={people} selected={personId} />
           <Link
             href="/transactions/new?type=expense"
             className={cn(

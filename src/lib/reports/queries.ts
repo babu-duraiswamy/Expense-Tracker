@@ -2,11 +2,13 @@ import { and, desc, eq, gte, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Period } from "@/lib/periods";
 import { enumerateMonths } from "@/lib/periods";
+import { personCondition } from "@/lib/people";
 
 /** Transfers are excluded from every report rule (rule 4). */
-function periodConditions(userId: string, period: Period): SQL {
+function periodConditions(userId: string, period: Period, personId?: string): SQL {
   return and(
     eq(schema.transactions.userId, userId),
+    personCondition(userId, personId),
     ne(schema.transactions.type, "transfer"),
     gte(schema.transactions.occurredOn, period.start),
     lte(schema.transactions.occurredOn, period.end),
@@ -20,14 +22,18 @@ export type PeriodSummary = {
   savingsRate: number | null;
 };
 
-export async function getPeriodSummary(userId: string, period: Period): Promise<PeriodSummary> {
+export async function getPeriodSummary(
+  userId: string,
+  period: Period,
+  personId?: string,
+): Promise<PeriodSummary> {
   const rows = await db
     .select({
       type: schema.transactions.type,
       total: sql<string>`sum(${schema.transactions.amountMinor})`,
     })
     .from(schema.transactions)
-    .where(periodConditions(userId, period))
+    .where(periodConditions(userId, period, personId))
     .groupBy(schema.transactions.type);
 
   const incomeMinor = Number(rows.find((r) => r.type === "income")?.total ?? 0);
@@ -48,6 +54,7 @@ export async function getCategoryBreakdown(
   userId: string,
   period: Period,
   kind: "expense" | "income" = "expense",
+  personId?: string,
 ): Promise<CategoryBreakdownRow[]> {
   const rows = await db
     .select({
@@ -58,7 +65,7 @@ export async function getCategoryBreakdown(
     })
     .from(schema.transactions)
     .innerJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
-    .where(and(periodConditions(userId, period), eq(schema.transactions.type, kind)))
+    .where(and(periodConditions(userId, period, personId), eq(schema.transactions.type, kind)))
     .groupBy(schema.transactions.categoryId, schema.categories.name, schema.categories.needOrWant)
     .orderBy(desc(sql`sum(${schema.transactions.amountMinor})`));
 
@@ -75,6 +82,7 @@ export type PaymentModeSplitRow = { paymentMode: string; totalMinor: number };
 export async function getPaymentModeSplit(
   userId: string,
   period: Period,
+  personId?: string,
 ): Promise<PaymentModeSplitRow[]> {
   const rows = await db
     .select({
@@ -82,7 +90,7 @@ export async function getPaymentModeSplit(
       total: sql<string>`sum(${schema.transactions.amountMinor})`,
     })
     .from(schema.transactions)
-    .where(and(periodConditions(userId, period), eq(schema.transactions.type, "expense")))
+    .where(and(periodConditions(userId, period, personId), eq(schema.transactions.type, "expense")))
     .groupBy(schema.transactions.paymentMode)
     .orderBy(desc(sql`sum(${schema.transactions.amountMinor})`));
 
@@ -92,8 +100,9 @@ export async function getPaymentModeSplit(
 export async function getNeedsVsWants(
   userId: string,
   period: Period,
+  personId?: string,
 ): Promise<{ needMinor: number; wantMinor: number }> {
-  const rows = await getCategoryBreakdown(userId, period, "expense");
+  const rows = await getCategoryBreakdown(userId, period, "expense", personId);
   let needMinor = 0;
   let wantMinor = 0;
   for (const r of rows) {
@@ -115,6 +124,7 @@ export async function getTopExpenses(
   userId: string,
   period: Period,
   limit = 5,
+  personId?: string,
 ): Promise<TopExpenseRow[]> {
   const rows = await db
     .select({
@@ -126,7 +136,7 @@ export async function getTopExpenses(
     })
     .from(schema.transactions)
     .leftJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
-    .where(and(periodConditions(userId, period), eq(schema.transactions.type, "expense")))
+    .where(and(periodConditions(userId, period, personId), eq(schema.transactions.type, "expense")))
     .orderBy(desc(schema.transactions.amountMinor))
     .limit(limit);
 
@@ -136,7 +146,11 @@ export async function getTopExpenses(
 export type MonthlyTrendRow = { month: string; incomeMinor: number; expenseMinor: number };
 
 /** Month-by-month income vs expense; months with no data show as zero (FR-RPT-5). */
-export async function getMonthlyTrend(userId: string, period: Period): Promise<MonthlyTrendRow[]> {
+export async function getMonthlyTrend(
+  userId: string,
+  period: Period,
+  personId?: string,
+): Promise<MonthlyTrendRow[]> {
   const rows = await db
     .select({
       month: sql<string>`to_char(${schema.transactions.occurredOn}, 'YYYY-MM')`,
@@ -144,7 +158,7 @@ export async function getMonthlyTrend(userId: string, period: Period): Promise<M
       total: sql<string>`sum(${schema.transactions.amountMinor})`,
     })
     .from(schema.transactions)
-    .where(periodConditions(userId, period))
+    .where(periodConditions(userId, period, personId))
     .groupBy(sql`to_char(${schema.transactions.occurredOn}, 'YYYY-MM')`, schema.transactions.type);
 
   return enumerateMonths(period.start, period.end).map((month) => ({
@@ -161,6 +175,7 @@ export async function getSmallTransactionGroups(
   userId: string,
   period: Period,
   maxAmountMinor = 30_000,
+  personId?: string,
 ): Promise<SmallTransactionGroup[]> {
   const rows = await db
     .select({
@@ -172,7 +187,7 @@ export async function getSmallTransactionGroups(
     .innerJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
     .where(
       and(
-        periodConditions(userId, period),
+        periodConditions(userId, period, personId),
         eq(schema.transactions.type, "expense"),
         lte(schema.transactions.amountMinor, maxAmountMinor),
         sql`(${schema.transactions.note} is null or ${schema.transactions.note} not like 'Imported monthly total%')`,
