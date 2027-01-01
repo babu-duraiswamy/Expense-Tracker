@@ -52,6 +52,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const email = user.email?.toLowerCase();
       const verified =
         (profile as { email_verified?: boolean } | undefined)?.email_verified === true;
+      // Log only the reason (never the email) so Vercel logs show why Google sign-in was refused.
+      if (!email) console.warn("[auth] Google sign-in refused: no email returned");
+      else if (!verified) console.warn("[auth] Google sign-in refused: email not verified");
+      else if (allowedEmails().length === 0)
+        console.warn("[auth] Google sign-in refused: ALLOWED_EMAILS is empty or not set");
+      else if (!allowedEmails().includes(email)) {
+        console.warn(
+          `[auth] Google sign-in refused: email not in ALLOWED_EMAILS (${allowedEmails().length} allowed)`,
+        );
+      }
       return Boolean(email && verified && allowedEmails().includes(email));
     },
     async jwt({ token, user }) {
